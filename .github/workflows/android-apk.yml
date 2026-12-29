@@ -1,0 +1,29 @@
+name: Build Wire Scanner APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Build APK
+        run: |
+          mkdir -p app/src/main/java/com/example/wirescanner app/src/main/res/layout
+          printf 'rootProject.name="WireScanner"\ninclude ":app"\n' > settings.gradle
+          printf 'buildscript{repositories{google();mavenCentral()}dependencies{classpath "com.android.tools.build:gradle:8.5.2"}}allprojects{repositories{google();mavenCentral()}}\n' > build.gradle
+          printf 'plugins{id "com.android.application"}android{namespace "com.example.wirescanner";compileSdk 34;defaultConfig{applicationId "com.example.wirescanner";minSdk 24;targetSdk 34;versionCode 1;versionName "1.0"}}dependencies{implementation "androidx.appcompat:appcompat:1.7.0"}\n' > app/build.gradle
+          printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET"/><application android:label="Wire Scanner" android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"><activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>\n' > app/src/main/AndroidManifest.xml
+          printf '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"><WebView android:id="@+id/w" android:layout_width="match_parent" android:layout_height="match_parent"/></LinearLayout>\n' > app/src/main/res/layout/activity_main.xml
+          printf 'package com.example.wirescanner;import android.os.Bundle;import android.webkit.*;import androidx.appcompat.app.AppCompatActivity;public class MainActivity extends AppCompatActivity{protected void onCreate(Bundle b){super.onCreate(b);WebView w=new WebView(this);setContentView(w);w.getSettings().setJavaScriptEnabled(true);w.setWebViewClient(new WebViewClient());w.loadUrl("https://maad2024h-ctrl.github.io/wire-scanner/device-info.html");}}\n' > app/src/main/java/com/example/wirescanner/MainActivity.java
+          gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wire-scanner-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
